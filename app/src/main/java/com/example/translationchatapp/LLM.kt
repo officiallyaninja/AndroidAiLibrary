@@ -1,5 +1,6 @@
 package com.example.translationchatapp
 
+// TODO?: Make this an interface?
 enum class MessageSender {
     USER, LLM
 }
