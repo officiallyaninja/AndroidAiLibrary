@@ -44,17 +44,6 @@ import kotlinx.coroutines.launch
 const val LLMColor = 0xFF1976D2
 const val userColor = 0xFFE0E0E0
 
-enum class MessageSender {
-    USER, LLM
-}
-
-class ChatMessage(
-    text: String,
-    val sender: MessageSender
-) {
-    var text by mutableStateOf(text)
-}
-
 class ChatViewModel(application: Application) : AndroidViewModel(application) {
     private val llm: LlmInference
     var isLoading by mutableStateOf(false)
