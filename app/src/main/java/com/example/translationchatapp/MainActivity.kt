@@ -83,7 +83,6 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
     }
-
 }
 
 class MainActivity : ComponentActivity() {
