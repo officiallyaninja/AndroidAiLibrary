@@ -2,7 +2,6 @@ package com.example.translationchatapp
 
 import android.app.Application
 import android.os.Bundle
-import android.view.RoundedCorner
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -23,14 +22,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.focusModifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -39,17 +36,48 @@ import androidx.lifecycle.viewModelScope
 import com.example.translationchatapp.ui.theme.TranslationChatAppTheme
 import com.google.mediapipe.tasks.genai.llminference.LlmInference
 import com.google.mediapipe.tasks.genai.llminference.LlmInference.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-const val LLMColor = 0xFF1976D2
+const val llmColor = 0xFF1976D2
 const val userColor = 0xFFE0E0E0
+
+enum class MessageBubbleStyle(
+    val bubbleColor: Color,
+    val textColor: Color,
+    val arrangement: Arrangement.Horizontal
+) {
+    User(
+        bubbleColor = Color(userColor),
+        textColor = Color.Black,
+        arrangement = Arrangement.End
+
+    ),
+    Llm(
+        bubbleColor = Color(llmColor),
+        textColor = Color.White,
+        arrangement = Arrangement.Start
+    )
+}
 
 class ChatViewModel(application: Application) : AndroidViewModel(application) {
     private val llm: LlmInference
     var isLoading by mutableStateOf(false)
         private set
 
-    val chatHistory = mutableStateListOf<ChatMessage>()
+    private val _conversation = MutableStateFlow(
+        Conversation(
+            systemPrompt = "You are Gemma, an AI assistant used to translate text into English. If you see any text that is not in english, you will ",
+            senderToLabel = {
+                when (it) {
+                    MessageSender.User -> "User"
+                    MessageSender.Llm -> "Model"
+                }
+            }
+        ))
+    val conversation = _conversation.asStateFlow()
 
     init {
         val options = LlmInferenceOptions.builder()
@@ -61,26 +89,37 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun sendMessage(prompt: String) {
-        chatHistory.add(ChatMessage(prompt, MessageSender.USER))
-        chatHistory.add(ChatMessage("", MessageSender.LLM))
-        isLoading = true;
-        llm.generateResponseAsync(prompt) { fragment, done ->
-            viewModelScope.launch {
-                // TODO: verify this message is LLM message / make it a helper function
-                chatHistory.last().text += fragment
-                isLoading = !done
-            }
+        _conversation.update {
+            it.addChatMessage(prompt, MessageSender.User)
+            it.addChatMessage("", MessageSender.Llm)
+            it
         }
+        println("conversation history is ${conversation.value.history}")
+        isLoading = true;
+        /*llm.generateResponseAsync(prompt) { fragment, done ->
+            viewModelScope.launch {
+                _conversation.update {
+                    val last = it.history.last()
+                    // TODO: verify this message is Llm message / make it a helper function
+                    it.history[it.history.lastIndex] = last.copy(content = last.content + fragment)
+                    isLoading = !done
+                    it
+                }
+            }
+        }*/
     }
 }
 
 class MainActivity : ComponentActivity() {
     private val viewModel: ChatViewModel by viewModels()
 
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
+            val conversation by viewModel.conversation.collectAsState()
+            val messages = conversation.history.toList()
             TranslationChatAppTheme {
                 Scaffold(bottomBar = {
                     ChatInput {
@@ -92,7 +131,7 @@ class MainActivity : ComponentActivity() {
                             .fillMaxSize()
                             .padding(innerPadding)
                     ) {
-                        items(viewModel.chatHistory) {
+                        items(messages) {
                             ChatMessageBubble(it)
                         }
                     }
@@ -104,24 +143,24 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun ChatMessageBubble(chatMessage: ChatMessage) {
-    val (bubbleColor, textColor) = when (chatMessage.sender) {
-        MessageSender.USER -> Pair(Color(userColor), Color.Black)
-        MessageSender.LLM -> Pair(Color(LLMColor), Color.White)
+
+    val senderStyle = when (chatMessage.sender) {
+        MessageSender.User -> MessageBubbleStyle.User
+        MessageSender.Llm -> MessageBubbleStyle.Llm
     }
+
     Row(
-        modifier = Modifier.fillMaxWidth(), horizontalArrangement = when (chatMessage.sender) {
-            MessageSender.USER -> Arrangement.End
-            MessageSender.LLM -> Arrangement.Start
-        }
+        modifier = Modifier.fillMaxWidth(), horizontalArrangement = senderStyle.arrangement
+
     ) {
         Surface(
-            color = bubbleColor,
+            color = senderStyle.bubbleColor,
             shape = RoundedCornerShape(16.dp),
             modifier = Modifier.padding(8.dp)
         ) {
             Text(
-                text = chatMessage.text,
-                color = textColor,
+                text = chatMessage.content,
+                color = senderStyle.textColor,
                 modifier = Modifier.padding(12.dp)
             )
         }

@@ -21,4 +21,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "TranslationChatApp"
 include(":app")
- 
+include(":ailibrary")
