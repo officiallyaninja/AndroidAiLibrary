@@ -7,12 +7,16 @@ import com.example.ailibrary.api.AiResponseListener
 import com.example.ailibrary.model.AiModel
 
 class ConversationEngine(private val aiModel: AiModel) : AiPromptSender, AiResponseListener {
+
+    private var responseListener: ((AiResponse) -> Unit)? = null
+
     override fun send(prompt: AiInput) {
-        TODO("Not yet implemented")
+        val response = aiModel.generate(prompt)
+        responseListener?.invoke(response)
     }
 
     override fun onResponse(callback: (AiResponse) -> Unit) {
-        TODO("Not yet implemented")
+        responseListener = callback
     }
 
 }
