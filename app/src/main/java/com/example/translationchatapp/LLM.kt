@@ -2,7 +2,7 @@ package com.example.translationchatapp
 
 // TODO?: Make this an interface?
 enum class MessageSender {
-    USER, LLM
+    User, Llm
 }
 
 data class ChatMessage(
@@ -19,11 +19,11 @@ class Conversation(systemPrompt: String, senderToLabel: (MessageSender) -> Strin
     }
 
     fun addUserMessage(content: String) {
-        addChatMessage(content, MessageSender.USER)
+        addChatMessage(content, MessageSender.User)
     }
 
     fun addLLMMessage(content: String) {
-        addChatMessage(content, MessageSender.LLM)
+        addChatMessage(content, MessageSender.Llm)
     }
 }
 
