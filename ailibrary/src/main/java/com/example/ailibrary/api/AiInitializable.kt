@@ -1,4 +1,4 @@
-package com.example.ailibrary
+package com.example.ailibrary.api
 
 
 interface AiInitializable {
