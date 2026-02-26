@@ -13,10 +13,7 @@ class ConversationEngine(private val aiModel: AiModel, private val systemPrompt:
     private val _history = mutableListOf<ChatMessage>()
     val history: List<ChatMessage>
         get() = _history.toList()
-
-
     private var responseListener: ((AiResponse) -> Unit)? = null
-
 
     override fun send(prompt: MessageContent) {
         _history.add(ChatMessage(role = ChatMessage.Role.User, content = prompt))
@@ -26,8 +23,6 @@ class ConversationEngine(private val aiModel: AiModel, private val systemPrompt:
             responseListener?.invoke(it)
             _history.add(ChatMessage(role = ChatMessage.Role.Assistant, content = it.message))
         }
-
-
     }
 
     override fun onResponse(callback: (AiResponse) -> Unit) {
