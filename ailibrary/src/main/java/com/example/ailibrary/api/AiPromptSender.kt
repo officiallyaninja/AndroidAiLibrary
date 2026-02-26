@@ -1,5 +1,5 @@
 package com.example.ailibrary.api
 
 interface AiPromptSender {
-    fun send(prompt: ChatMessage)
+    fun send(prompt: MessageContent)
 }
