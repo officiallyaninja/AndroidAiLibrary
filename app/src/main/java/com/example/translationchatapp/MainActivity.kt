@@ -26,8 +26,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.ailibrary.api.ChatMessage
 import com.example.translationchatapp.ui.theme.TranslationChatAppTheme
 
 const val llmColor = 0xFF1976D2
@@ -82,11 +82,12 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun ChatMessageBubble(chatMessage: ChatMessage) {
+fun ChatMessageBubble(chatMessageText: String, sender: ChatMessage.Role) {
 
-    val senderStyle = when (chatMessage.sender) {
-        MessageSender.User -> MessageBubbleStyle.User
-        MessageSender.Llm -> MessageBubbleStyle.Llm
+    val senderStyle = when (sender) {
+
+        ChatMessage.Role.User -> MessageBubbleStyle.User
+        ChatMessage.Role.Assistant -> MessageBubbleStyle.Llm
     }
 
     Row(
@@ -99,7 +100,9 @@ fun ChatMessageBubble(chatMessage: ChatMessage) {
             modifier = Modifier.padding(8.dp)
         ) {
             Text(
-                text = chatMessage.content,
+                // TODO: account for other kinds of messages
+                //       or get a better function signature
+                text = chatMessageText,
                 color = senderStyle.textColor,
                 modifier = Modifier.padding(12.dp)
             )
