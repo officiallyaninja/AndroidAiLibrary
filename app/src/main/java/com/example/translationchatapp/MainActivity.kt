@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Scaffold
@@ -20,6 +21,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,33 +29,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.example.ailibrary.api.ChatMessage
 import com.example.translationchatapp.ui.theme.TranslationChatAppTheme
 
 const val llmColor = 0xFF1976D2
 const val userColor = 0xFFE0E0E0
 
 enum class MessageBubbleStyle(
-    val bubbleColor: Color,
-    val textColor: Color,
-    val arrangement: Arrangement.Horizontal
+    val bubbleColor: Color, val textColor: Color, val arrangement: Arrangement.Horizontal
 ) {
     User(
-        bubbleColor = Color(userColor),
-        textColor = Color.Black,
-        arrangement = Arrangement.End
+        bubbleColor = Color(userColor), textColor = Color.Black, arrangement = Arrangement.End
 
     ),
     Llm(
-        bubbleColor = Color(llmColor),
-        textColor = Color.White,
-        arrangement = Arrangement.Start
+        bubbleColor = Color(llmColor), textColor = Color.White, arrangement = Arrangement.Start
     )
 }
 
 class MainActivity : ComponentActivity() {
     private val viewModel: ChatViewModel by viewModels()
-
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -63,17 +57,18 @@ class MainActivity : ComponentActivity() {
             TranslationChatAppTheme {
                 Scaffold(bottomBar = {
                     ChatInput {
-                        TODO()
+                        viewModel.sendMessage(it)
                     }
                 }) { innerPadding ->
+                    val messages by viewModel.uiChatMessages.collectAsState(initial = emptyList())
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(innerPadding)
                     ) {
-//                        items(TODO()) {
-//                            ChatMessageBubble(it)
-//                        }
+                        items(messages) {
+                            ChatMessageBubble(it)
+                        }
                     }
                 }
             }
@@ -82,12 +77,12 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun ChatMessageBubble(chatMessageText: String, sender: ChatMessage.Role) {
+fun ChatMessageBubble(uiChatMessage: UiChatMessage) {
 
-    val senderStyle = when (sender) {
+    val senderStyle = when (uiChatMessage.sender) {
 
-        ChatMessage.Role.User -> MessageBubbleStyle.User
-        ChatMessage.Role.Assistant -> MessageBubbleStyle.Llm
+        UiChatMessage.Sender.User -> MessageBubbleStyle.User
+        UiChatMessage.Sender.Assistant -> MessageBubbleStyle.Llm
     }
 
     Row(
@@ -102,7 +97,7 @@ fun ChatMessageBubble(chatMessageText: String, sender: ChatMessage.Role) {
             Text(
                 // TODO: account for other kinds of messages
                 //       or get a better function signature
-                text = chatMessageText,
+                text = uiChatMessage.text,
                 color = senderStyle.textColor,
                 modifier = Modifier.padding(12.dp)
             )
