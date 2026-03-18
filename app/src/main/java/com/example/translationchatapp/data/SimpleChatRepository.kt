@@ -1,5 +1,6 @@
 package com.example.translationchatapp.data
 
+import android.util.Log
 import com.example.ailibrary.api.ChatMessage
 import com.example.ailibrary.api.MessageContent
 import com.example.ailibrary.engine.ConversationEngine
@@ -36,6 +37,7 @@ class SimpleChatRepository(val model: AiModel, val systemPrompt: String) : ChatR
     }
 
     override fun sendUserMessage(message: MessageContent) {
+        Log.d("Chatapp","Send user message in simple chat repository")
         // Question: is this okay or is there a way to do this
         // without needing to write synchronization code
         val userMsg = ChatMessage(role = ChatMessage.Role.User, content = message)

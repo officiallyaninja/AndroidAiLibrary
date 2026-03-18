@@ -1,6 +1,7 @@
 package com.example.translationchatapp
 
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -29,7 +30,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.translationchatapp.ai.GemmaAiModel
+import com.example.translationchatapp.data.SimpleChatRepository
 import com.example.translationchatapp.ui.theme.TranslationChatAppTheme
+import com.google.mediapipe.tasks.genai.llminference.LlmInference
+import com.google.mediapipe.tasks.genai.llminference.LlmInference.createFromOptions
+
+const val SYSTEM_PROMPT = ""
 
 const val llmColor = 0xFF1976D2
 const val userColor = 0xFFE0E0E0
@@ -47,17 +56,29 @@ enum class MessageBubbleStyle(
 }
 
 class MainActivity : ComponentActivity() {
-    private val viewModel: ChatViewModel by viewModels()
+    private val viewModel: ChatViewModel by viewModels {
+        viewModelFactory { initializer {
+            val options = LlmInference.LlmInferenceOptions.builder()
+                .setModelPath("/data/local/tmp/llm/gemma3-1b-it-int4.task")
+                .setMaxTopK(64)
+                .build()
+
+            val llm = createFromOptions(application, options)
+            val model = GemmaAiModel(llm)
+            ChatViewModel(SimpleChatRepository(model, SYSTEM_PROMPT))
+        }}
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-//            val messages = TODO()
             TranslationChatAppTheme {
                 Scaffold(bottomBar = {
                     ChatInput {
+                        Log.d("Chatapp","send chat message")
                         viewModel.sendMessage(it)
+
                     }
                 }) { innerPadding ->
                     val messages by viewModel.uiChatMessages.collectAsState(initial = emptyList())
