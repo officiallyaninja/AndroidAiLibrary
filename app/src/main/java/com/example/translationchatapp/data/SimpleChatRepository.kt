@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-class SimpleChatRepository(val model: AiModel,val systemPrompt: String) : ChatRepository {
+class SimpleChatRepository(val model: AiModel, val systemPrompt: String) : ChatRepository {
     private var conversation = ConversationEngine(
         aiModel = model,
         systemPrompt = systemPrompt
@@ -21,7 +21,7 @@ class SimpleChatRepository(val model: AiModel,val systemPrompt: String) : ChatRe
     private val _chatHistory = MutableStateFlow<List<ChatMessage>>(emptyList())
 
     private fun attachListener() {
-        conversation.onResponse {response ->
+        conversation.onResponse { response ->
             _chatHistory.update {
                 it + ChatMessage(
                     role = ChatMessage.Role.Assistant,
